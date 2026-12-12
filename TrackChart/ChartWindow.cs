@@ -45,8 +45,29 @@ namespace TrackChart
                 e.Use();
             }
             if (Surveyor == null || !Settings.Current.Visible || !Surveyor.Active)
+            {
+                _layer.Hide();
                 return;
+            }
 
+            // Painted into the layer's texture, which sits under the game's tooltips (PipTip's too),
+            // rather than straight onto the screen over everything.
+            bool into = e.type == EventType.Repaint && _layer.Begin();
+            try
+            {
+                DrawChart();
+            }
+            finally
+            {
+                if (into)
+                    _layer.End();
+            }
+        }
+
+        private readonly UnderTooltips _layer = new UnderTooltips();
+
+        private void DrawChart()
+        {
             EnsureStyles();
             if (Settings.Current.Strip)
             {
@@ -379,6 +400,7 @@ namespace TrackChart
 
         private void OnDestroy()
         {
+            _layer.Dispose();
             foreach (Texture2D t in _textures)
                 if (t != null)
                     Destroy(t);
