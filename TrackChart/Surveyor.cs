@@ -1,7 +1,11 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
+using System.Reflection;
 using Model;
+using Model.AI;
 using Track;
+using Track.Search;
 using UnityEngine;
 
 namespace TrackChart
@@ -16,9 +20,10 @@ namespace TrackChart
         public bool EndOfTrack;  // the track stops here
     }
 
-    // Walks the track the selected engine's train will take (following the switches as they're
-    // set now), from behind the rear car to a couple of miles past the head end, and records the
-    // elevation, grade, curvature and speed limit along it. Read-only.
+    // Walks the track the selected engine's train will take, from behind the rear car to a couple of
+    // miles past the head end, and records the elevation, grade, curvature and speed limit along it.
+    // With a waypoint set, that's the Auto Engineer's planned route (it resets switches on the way);
+    // otherwise it follows the switches as they're set now. Read-only.
     internal sealed class Surveyor : MonoBehaviour
     {
         internal const float Spacing = 20f;   // metres between samples
@@ -141,7 +146,10 @@ namespace TrackChart
 
             bool endOfTrack = false;
             loc = head;
-            for (float d = Spacing; d <= ahead; d += Spacing)
+            float startAt = Spacing;
+            if (FollowRoute(loco, graph, head, ahead))
+                startAt = ahead + 1f; // the route walk filled in the way ahead
+            for (float d = startAt; d <= ahead; d += Spacing)
             {
                 try
                 {
@@ -188,6 +196,131 @@ namespace TrackChart
                 });
             }
             Active = Samples.Count > 2;
+        }
+
+        private static readonly FieldInfo RouteField = typeof(AutoEngineerPlanner).GetField("_route", BindingFlags.Instance | BindingFlags.NonPublic);
+        private static readonly FieldInfo StartField = typeof(AutoEngineerPlanner).GetField("_startStepIndex", BindingFlags.Instance | BindingFlags.NonPublic);
+        private static readonly FieldInfo OrdersField = typeof(AutoEngineerPlanner).GetField("_orders", BindingFlags.Instance | BindingFlags.NonPublic);
+
+        // The track pieces of the Auto Engineer's route from here on, as far as it runs the same way.
+        private static List<TrackSegment> RouteAhead(BaseLocomotive loco)
+        {
+            AutoEngineerPlanner planner = loco.AutoEngineerPlanner;
+            if (planner == null || RouteField == null || StartField == null)
+                return null;
+            object orders = OrdersField?.GetValue(planner);
+            object waypoint = orders?.GetType().GetProperty("Waypoint")?.GetValue(orders);
+            if (waypoint == null)
+                return null;
+            if (!(RouteField.GetValue(planner) is List<RouteSearch.Step> route) || route.Count < 2)
+                return null;
+            int start = Mathf.Clamp((int)StartField.GetValue(planner), 0, route.Count - 1);
+            var segments = new List<TrackSegment>();
+            ConsistEnd lead = route[start].LeadingEnd;
+            for (int i = start; i < route.Count; i++)
+            {
+                if (i > start + 1 && route[i].LeadingEnd != lead)
+                    break; // the route reverses here; the chart stops at the turn
+                TrackSegment seg = route[i].Location.segment;
+                if (seg != null && (segments.Count == 0 || segments[segments.Count - 1] != seg))
+                    segments.Add(seg);
+            }
+            return segments.Count >= 1 ? segments : null;
+        }
+
+        // Fills in the way ahead along the Auto Engineer's route. False (and nothing added) if there's
+        // no route, or it doesn't lead on from the head end the way the train is going.
+        private bool FollowRoute(BaseLocomotive loco, Graph graph, Location head, float ahead)
+        {
+            List<TrackSegment> path;
+            try
+            {
+                path = RouteAhead(loco);
+            }
+            catch (Exception)
+            {
+                return false;
+            }
+            if (path == null)
+                return false;
+            int at = path.IndexOf(head.segment);
+            if (at < 0)
+                return false;
+            path = path.GetRange(at, path.Count - at);
+
+            // Which end of the head's piece the route leaves by: the node it shares with the next piece,
+            // or (on the last piece) the waypoint's end, taken as the way the train faces.
+            TrackSegment first = path[0];
+            TrackNode exit;
+            if (path.Count > 1)
+                exit = Shared(first, path[1]);
+            else
+                exit = null;
+            Vector3 headPos = graph.GetPosition(head);
+            if (exit == null)
+                return false;
+            // The route must lead on the way the train is going, not back behind it.
+            Vector3 stepPos;
+            try
+            {
+                stepPos = graph.GetPosition(graph.Current.LocationByMoving(head, 2f, false, Graph.EndOfTrackHandling.Throw));
+            }
+            catch (Exception)
+            {
+                return false;
+            }
+            if (Flat(stepPos, exit.Position) > Flat(headPos, exit.Position))
+                return false;
+
+            TrackNode entry = first.GetOtherNode(exit);
+            float offset = DistanceFrom(head, entry);   // the head's distance along its piece from entry
+            float d = 0f;
+            float along = offset + Spacing;               // next sample, measured along the current piece
+            for (int i = 0; i < path.Count && d < ahead; i++)
+            {
+                TrackSegment seg = path[i];
+                if (i > 0)
+                {
+                    entry = Shared(path[i - 1], seg);
+                    if (entry == null)
+                        break;
+                }
+                float length = seg.GetLength();
+                int limit = Limit(new Location(seg, 0f, seg.EndForNode(entry)));
+                while (along <= length && d < ahead)
+                {
+                    d += Spacing;
+                    _dist.Add(d);
+                    _pos.Add(graph.GetPosition(new Location(seg, along, seg.EndForNode(entry))));
+                    _limit.Add(limit);
+                    along += Spacing;
+                }
+                along -= length;
+            }
+            return _dist.Count > 0 && _dist[_dist.Count - 1] > 0f;
+        }
+
+        private static TrackNode Shared(TrackSegment a, TrackSegment b)
+        {
+            if (a.a == b.a || a.a == b.b)
+                return a.a;
+            if (a.b == b.a || a.b == b.b)
+                return a.b;
+            return null;
+        }
+
+        // How far a location is along its piece from the given end node.
+        private static float DistanceFrom(Location loc, TrackNode node)
+        {
+            TrackSegment seg = loc.segment;
+            return loc.end == seg.EndForNode(node) ? loc.distance : seg.GetLength() - loc.distance;
+        }
+
+        private static float Flat(Vector3 a, Vector3 b)
+        {
+            a.y = 0f;
+            b.y = 0f;
+            return Vector3.Distance(a, b);
         }
 
         private float HorizontalDistance(int a, int b)
