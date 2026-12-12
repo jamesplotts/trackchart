@@ -11,6 +11,7 @@
     <GameAssembly Include="UnityEngine" />
     <GameAssembly Include="UnityEngine.CoreModule" />
     <GameAssembly Include="UnityEngine.IMGUIModule" />
+    <GameAssembly Include="UnityEngine.UIModule" />
     <GameAssembly Include="UnityEngine.TextRenderingModule" />
     <GameAssembly Include="UnityEngine.AudioModule" />
     <GameAssembly Include="UnityEngine.InputLegacyModule" />

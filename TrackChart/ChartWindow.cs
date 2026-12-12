@@ -30,7 +30,17 @@ namespace TrackChart
             Event e = Event.current;
             if (e.type == EventType.KeyDown && e.keyCode == KeyCode.T && e.control && e.shift && !e.alt)
             {
-                Settings.Current.Visible = !Settings.Current.Visible;
+                // Full window -> strip -> hidden -> full window.
+                Settings c = Settings.Current;
+                if (!c.Visible)
+                {
+                    c.Visible = true;
+                    c.Strip = false;
+                }
+                else if (!c.Strip)
+                    c.Strip = true;
+                else
+                    c.Visible = false;
                 Settings.Save();
                 e.Use();
             }
@@ -38,6 +48,11 @@ namespace TrackChart
                 return;
 
             EnsureStyles();
+            if (Settings.Current.Strip)
+            {
+                DrawStrip();
+                return;
+            }
             float scale = Screen.height / RefHeight;
             Matrix4x4 was = GUI.matrix;
             GUI.matrix = Matrix4x4.Scale(new Vector3(scale, scale, 1f));
@@ -132,33 +147,8 @@ namespace TrackChart
             // ---- profile ----
             var plot = new Rect(14f, 92f, W - 28f, 150f);
             GUI.DrawTexture(plot, _plot);
-            float dMin = s[0].D, dMax = s[s.Count - 1].D;
-            float span = Mathf.Max(1f, dMax - dMin);
-            float eMin = float.MaxValue, eMax = float.MinValue;
-            foreach (Sample x in s)
-            {
-                eMin = Mathf.Min(eMin, x.Elev);
-                eMax = Mathf.Max(eMax, x.Elev);
-            }
-            float eMid = (eMin + eMax) * 0.5f;
-            float eRange = Mathf.Max(24f, (eMax - eMin) * 1.25f);
-            eMin = eMid - eRange * 0.5f;
-            float colW = plot.width / (s.Count - 1);
-
-            for (int i = 0; i < s.Count; i++)
-            {
-                Sample x = s[i];
-                float px = plot.x + (x.D - dMin) / span * plot.width;
-                float py = plot.yMax - (x.Elev - eMin) / eRange * plot.height;
-                py = Mathf.Clamp(py, plot.y + 2f, plot.yMax - 2f);
-                Color c = GradeColor(x.Grade);
-                Fill(new Rect(px - colW * 0.5f, py, colW + 0.6f, plot.yMax - py), new Color(c.r * 0.38f, c.g * 0.38f, c.b * 0.38f, 1f));
-                Fill(new Rect(px - colW * 0.5f, py - 1.5f, colW + 0.6f, 3f), c);
-                if (x.D >= -Surveyor.TrainLength && x.D <= 0f)
-                    Fill(new Rect(px - colW * 0.5f, py - 7f, colW + 0.6f, 5f), TrainColor);
-                if (x.EndOfTrack)
-                    Fill(new Rect(px - 2f, py - 18f, 4f, 18f), Steep);
-            }
+            Profile(s, plot, 1f, out float dMin, out float span, out float eMin, out float eRange, out float colW);
+            float dMax = s[s.Count - 1].D;
             // Head end marker and mile ticks.
             float zeroX = plot.x + (0f - dMin) / span * plot.width;
             Fill(new Rect(zeroX, plot.y, 1f, plot.height), new Color(1f, 1f, 1f, 0.35f));
@@ -210,6 +200,59 @@ namespace TrackChart
             GUI.Label(new Rect(W - 230f, H - 24f, 220f, 18f), "Ctrl+Shift+T hides", _tiny);
 
             GUI.DragWindow(new Rect(0f, 0f, W - 46f, 32f));
+        }
+
+        // The height line with the grade colour under it. fillAlpha 1 draws the window's dark fill;
+        // less draws the grade colour itself, see-through.
+        private void Profile(List<Sample> s, Rect plot, float fillAlpha, out float dMin, out float span, out float eMin, out float eRange, out float colW)
+        {
+            dMin = s[0].D;
+            float dMax = s[s.Count - 1].D;
+            span = Mathf.Max(1f, dMax - dMin);
+            eMin = float.MaxValue;
+            float eMax = float.MinValue;
+            foreach (Sample x in s)
+            {
+                eMin = Mathf.Min(eMin, x.Elev);
+                eMax = Mathf.Max(eMax, x.Elev);
+            }
+            float eMid = (eMin + eMax) * 0.5f;
+            eRange = Mathf.Max(24f, (eMax - eMin) * 1.25f);
+            eMin = eMid - eRange * 0.5f;
+            colW = plot.width / (s.Count - 1);
+            float line = Mathf.Max(2f, plot.height / 50f);
+            for (int i = 0; i < s.Count; i++)
+            {
+                Sample x = s[i];
+                float px = plot.x + (x.D - dMin) / span * plot.width;
+                float py = plot.yMax - (x.Elev - eMin) / eRange * plot.height;
+                py = Mathf.Clamp(py, plot.y + 2f, plot.yMax - 2f);
+                Color c = GradeColor(x.Grade);
+                Color under = fillAlpha >= 1f ? new Color(c.r * 0.38f, c.g * 0.38f, c.b * 0.38f, 1f) : new Color(c.r, c.g, c.b, fillAlpha);
+                Fill(new Rect(px - colW * 0.5f, py, colW + 0.6f, plot.yMax - py), under);
+                Fill(new Rect(px - colW * 0.5f, py - line * 0.5f, colW + 0.6f, line), c);
+                if (x.D >= -Surveyor.TrainLength && x.D <= 0f)
+                    Fill(new Rect(px - colW * 0.5f, py - line * 2.5f, colW + 0.6f, line * 1.6f), TrainColor);
+                if (x.EndOfTrack)
+                    Fill(new Rect(px - 2f, py - plot.height * 0.15f, 4f, plot.height * 0.15f), Steep);
+            }
+        }
+
+        // Strip mode: only the profile, no window, docked just above the game's engine panel.
+        private void DrawStrip()
+        {
+            List<Sample> s = Surveyor.Samples;
+            if (s.Count < 3)
+                return;
+            float scale = Screen.height / RefHeight;
+            Rect panel = EnginePanel.ScreenRect();
+            float h = Settings.Current.StripHeight * scale;
+            Rect plot = panel.width > 50f
+                ? new Rect(panel.x, panel.y - h - 4f * scale, panel.width, h)
+                : new Rect(20f * scale, Screen.height - (330f + Settings.Current.StripHeight) * scale, 440f * scale, h);
+            Profile(s, plot, Mathf.Clamp01(Settings.Current.StripOpacity), out float dMin, out float span, out _, out _, out _);
+            float zeroX = plot.x + (0f - dMin) / span * plot.width;
+            Fill(new Rect(zeroX, plot.y, 1f, plot.height), new Color(1f, 1f, 1f, 0.3f));
         }
 
         // Where the grade we're on now turns over: "Crest in 0.6 mi" / "Bottom of the grade in 1.2 mi".
