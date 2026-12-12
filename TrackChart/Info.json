@@ -4,7 +4,7 @@
   "name": "Track Chart",
   "author": "jamesplotts",
   "url": "https://github.com/jamesplotts/trackchart",
-  "description": "An engineer's track profile for the selected engine: the next two miles of line drawn side-on with your train on it, coloured by grade, plus the grade under your train, the steepest grade ahead, where the crest or bottom is, curves and speed-limit changes. Ctrl+Shift+T shows and hides it.",
+  "description": "An engineer's track profile for the selected engine: the next two miles of line drawn side-on with your train on it, coloured by grade, plus the grade under your train, the steepest grade ahead, where the crest or bottom is, curves and speed-limit changes. Starts as a see-through strip above the engine panel; Ctrl+Shift+T steps through strip, full window and hidden.",
   "assemblies": ["TrackChart.dll"],
   "dependencies": {
     "required": ["rr/game >=0.6.0"]

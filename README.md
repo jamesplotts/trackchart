@@ -19,7 +19,7 @@ Along the top:
 
 Underneath, a strip marks the **curves** (amber, orange and red as they sharpen, with the sharpest one called out in degrees of curve) and white **speed-limit signs** where the limit changes.
 
-It follows the switches as they're set now, so lining a switch the other way changes the chart. It works in either direction: whichever way the engine is moving, or last moved. It only reads the track; it never touches your train.
+It follows the switches as they're set now, so lining a switch the other way changes the chart; with a waypoint set, it follows the Auto Engineer's planned route instead. It works in either direction: whichever way the engine is moving, or last moved. It only reads the track; it never touches your train.
 
 ## Install
 
@@ -27,20 +27,24 @@ It follows the switches as they're set now, so lining a switch the other way cha
 2. Unzip into `Documents\Railroader\Mods\` (you should get `Mods\TrackChart\`).
 3. On the main menu, open **Mods** and enable Track Chart.
 
+## Views
+
+The chart starts as a **strip**: just the track's profile with the grade colour under it, see-through, sitting right above the game's engine panel and the same width. Press **Ctrl+Shift+T** to step through the views: strip, **full window** (with the figures, curves and speed limits), and **hidden**. It also brings the chart back after you close it with the **x**. Drag the full window by its title; it remembers where you put it.
+
+## Route
+
 With a waypoint set, the chart follows the route the Auto Engineer has planned to it (it resets switches on the way), up to the waypoint or where the route reverses. Otherwise it follows the switches as they're set.
-
-The chart starts as a **strip**: just the track's profile with the grade colour under it, see-through, sitting right above the game's engine panel and the same width. Press **Ctrl+Shift+T** to step through the views: strip, **full window** (with the figures, curves and speed limits), and **hidden**. It also brings the chart back after you close it with the **x**.
-
-In `TrackChart.json`: `StripHeight` (strip height at 1080p, default 140) and `StripOpacity` (how solid the grade colour is, 0–1, default 0.45).
 
 ## Settings
 
-**Ctrl+Shift+T** shows and hides the chart. Drag it by its title; it remembers where you put it. More in `TrackChart.json` in the mod folder:
+In `TrackChart.json` in the mod folder:
 
 | Setting | Default | |
 |---|---|---|
 | `AheadMiles` | `2` | how far ahead to chart, 0.5 to 6 miles |
 | `Metric` | `false` | km and metres instead of miles and feet |
+| `StripHeight` | `140` | strip height at 1080p |
+| `StripOpacity` | `0.45` | how solid the grade colour under the strip's line is, 0 to 1 |
 
 ## Building
 
