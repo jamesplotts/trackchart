@@ -21,6 +21,8 @@ Underneath, a strip marks the **curves** (amber, orange and red as they sharpen,
 
 It follows the switches as they're set now, so lining a switch the other way changes the chart; with a waypoint set, it follows the Auto Engineer's planned route instead. It works in either direction: whichever way the engine is moving, or last moved. It only reads the track; it never touches your train.
 
+![The strip over the engine panel](docs/strip.png)
+
 ## Install
 
 1. In Railroader, turn on **Preferences > Features > Experimental > Allow Unsafe DLL Mods**, then restart the game.
