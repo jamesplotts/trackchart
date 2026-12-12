@@ -29,7 +29,7 @@ It follows the switches as they're set now, so lining a switch the other way cha
 
 Press **Ctrl+Shift+T** to step through the three views: the **full window**, the **strip** (just the track's profile with the grade colour under it, see-through, sitting right above the game's engine panel and the same width), and **hidden**. It also brings the chart back after you close it with the **x**.
 
-In `TrackChart.json`: `StripHeight` (strip height at 1080p, default 120) and `StripOpacity` (how solid the grade colour is, 0–1, default 0.45).
+In `TrackChart.json`: `StripHeight` (strip height at 1080p, default 140) and `StripOpacity` (how solid the grade colour is, 0–1, default 0.45).
 
 ## Settings
 
