@@ -30,15 +30,15 @@ namespace TrackChart
             Event e = Event.current;
             if (e.type == EventType.KeyDown && e.keyCode == KeyCode.T && e.control && e.shift && !e.alt)
             {
-                // Full window -> strip -> hidden -> full window.
+                // Strip -> full window -> hidden -> strip.
                 Settings c = Settings.Current;
                 if (!c.Visible)
                 {
                     c.Visible = true;
-                    c.Strip = false;
-                }
-                else if (!c.Strip)
                     c.Strip = true;
+                }
+                else if (c.Strip)
+                    c.Strip = false;
                 else
                     c.Visible = false;
                 Settings.Save();

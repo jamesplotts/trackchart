@@ -7,8 +7,8 @@ namespace TrackChart
     // TrackChart.json in the mod folder. Written with defaults on first run so players can edit it.
     internal sealed class Settings
     {
-        public bool Visible = true;            // Ctrl+Shift+T steps through full window, strip, hidden
-        public bool Strip = false;             // just the profile, see-through, above the engine panel
+        public bool Visible = true;            // Ctrl+Shift+T steps through strip, full window, hidden
+        public bool Strip = true;              // just the profile, see-through, above the engine panel
         public float StripHeight = 140f;       // strip height at 1080p
         public float StripOpacity = 0.45f;     // how solid the grade colour under the line is (0-1)
         public float AheadMiles = 2f;          // how much track ahead to chart (0.5-6)
