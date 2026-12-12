@@ -27,6 +27,8 @@ It follows the switches as they're set now, so lining a switch the other way cha
 2. Unzip into `Documents\Railroader\Mods\` (you should get `Mods\TrackChart\`).
 3. On the main menu, open **Mods** and enable Track Chart.
 
+Press **Ctrl+Shift+T** to show or hide the chart (it also brings it back after you close it with the **x**).
+
 ## Settings
 
 **Ctrl+Shift+T** shows and hides the chart. Drag it by its title; it remembers where you put it. More in `TrackChart.json` in the mod folder:
