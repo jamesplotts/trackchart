@@ -33,7 +33,7 @@ It follows the switches as they're set now, so lining a switch the other way cha
 
 The chart starts as a **strip**: just the track's profile with the grade colour under it, see-through, sitting right above the game's engine panel and the same width. Press **Ctrl+Shift+T** to step through the views: strip, **full window** (with the figures, curves and speed limits), and **hidden**. It also brings the chart back after you close it with the **x**. Drag the full window by its title; it remembers where you put it.
 
-Hover the mouse over the strip's grade colour for a small tip with the grade at that spot.
+Hover the mouse over the collapsed bar above the engine panel to pop up the full strip profile, and hover over the grade colour for a small tip with the grade at that spot. Moving the mouse away collapses it back to the thin bar after a second.
 
 ## Route
 
@@ -49,12 +49,16 @@ In `TrackChart.json` in the mod folder:
 | `Metric` | `false` | km and metres instead of miles and feet |
 | `StripHeight` | `140` | strip height at 1080p |
 | `StripOpacity` | `0.45` | how solid the grade colour under the strip's line is, 0 to 1 |
+| `StripCollapse` | `true` | collapse the strip to a thin bar until hovered |
 
 ## Building
 
 Copy `Paths.user.example` to `Paths.user`, set `GameDir`, then `dotnet build TrackChart/TrackChart.csproj` (Debug deploys to `Documents/Railroader/ModDev/TrackChart`; `-c Release` makes `bin/TrackChart_<version>.zip`).
 
 ## Changelog
+
+### 0.2.4 (2026-12-12)
+- Strip: sits collapsed as a thin grade bar (with the straight line and train bar) until hovered, pops up on hover, and collapses again a second after the mouse leaves.
 
 ### 0.2.3 (2026-12-12)
 - Strip: hover over the grade colour for the grade at that spot.

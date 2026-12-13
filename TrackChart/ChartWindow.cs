@@ -11,9 +11,15 @@ namespace TrackChart
 
         private const float RefHeight = 1080f;
         private const float W = 660f, H = 334f;
+        private const float CollapsedHeight = 13f;
+        private const float CollapseDelay = 1f;
         private const int WindowId = 0x54524b43; // "TRKC"
 
         private Rect _win = new Rect(-1f, -1f, W, H);
+        private bool _stripExpanded;
+        private float _stripCollapseAt = -1f;
+        private float _stripExpandT;
+        private float _lastStripTime;
         private readonly List<Texture2D> _textures = new List<Texture2D>();
         private Texture2D _white, _bg, _plot;
         private GUIStyle _window, _label, _value, _small, _tiny, _sign, _button, _tip;
@@ -47,6 +53,7 @@ namespace TrackChart
             if (Surveyor == null || !Settings.Current.Visible || !Surveyor.Active)
             {
                 _layer.Hide();
+                ResetStripCollapse();
                 return;
             }
 
@@ -71,9 +78,11 @@ namespace TrackChart
             EnsureStyles();
             if (Settings.Current.Strip)
             {
-                DrawStrip();
+                if (Event.current.type == EventType.Repaint)
+                    DrawStrip();
                 return;
             }
+            ResetStripCollapse();
             float scale = Screen.height / RefHeight;
             Matrix4x4 was = GUI.matrix;
             GUI.matrix = Matrix4x4.Scale(new Vector3(scale, scale, 1f));
@@ -224,8 +233,8 @@ namespace TrackChart
         }
 
         // The height line with the grade colour under it. fillAlpha 1 draws the window's dark fill;
-        // less draws the grade colour itself, see-through.
-        private void Profile(List<Sample> s, Rect plot, float fillAlpha, out float dMin, out float span, out float eMin, out float eRange, out float colW)
+        // less draws the grade colour itself, see-through. expand 0 flattens it into the collapsed bar.
+        private void Profile(List<Sample> s, Rect plot, float fillAlpha, out float dMin, out float span, out float eMin, out float eRange, out float colW, float expand = 1f, float scale = 1f)
         {
             dMin = s[0].D;
             float dMax = s[s.Count - 1].D;
@@ -241,25 +250,36 @@ namespace TrackChart
             eRange = Mathf.Max(24f, (eMax - eMin) * 1.25f);
             eMin = eMid - eRange * 0.5f;
             colW = plot.width / (s.Count - 1);
-            float line = Mathf.Max(2f, plot.height / 50f);
+            float line = Mathf.Lerp(Mathf.Max(2f, 2f * scale), Mathf.Max(2f, plot.height / 50f), expand);
+            float collapsedTrainH = Mathf.Max(2f, 3f * scale);
+            float flatY = plot.y + collapsedTrainH + Mathf.Max(1f, scale) + line * 0.5f;
             for (int i = 0; i < s.Count; i++)
             {
                 Sample x = s[i];
                 float px = plot.x + (x.D - dMin) / span * plot.width;
-                float py = plot.yMax - (x.Elev - eMin) / eRange * plot.height;
-                py = Mathf.Clamp(py, plot.y + 2f, plot.yMax - 2f);
+                float elevY = Mathf.Clamp(plot.yMax - (x.Elev - eMin) / eRange * plot.height, plot.y + 2f, plot.yMax - 2f);
+                float py = Mathf.Lerp(flatY, elevY, expand);
                 Color c = GradeColor(x.Grade);
                 Color under = fillAlpha >= 1f ? new Color(c.r * 0.38f, c.g * 0.38f, c.b * 0.38f, 1f) : new Color(c.r, c.g, c.b, fillAlpha);
                 Fill(new Rect(px - colW * 0.5f, py, colW + 0.6f, plot.yMax - py), under);
                 Fill(new Rect(px - colW * 0.5f, py - line * 0.5f, colW + 0.6f, line), c);
                 if (x.D >= -Surveyor.TrainLength && x.D <= 0f)
-                    Fill(new Rect(px - colW * 0.5f, py - line * 2.5f, colW + 0.6f, line * 1.6f), TrainColor);
+                {
+                    float trainH = Mathf.Lerp(collapsedTrainH, line * 1.6f, expand);
+                    float trainY = Mathf.Lerp(plot.y, elevY - line * 2.5f, expand);
+                    Fill(new Rect(px - colW * 0.5f, trainY, colW + 0.6f, trainH), TrainColor);
+                }
                 if (x.EndOfTrack)
-                    Fill(new Rect(px - 2f, py - plot.height * 0.15f, 4f, plot.height * 0.15f), Steep);
+                {
+                    float eotTop = Mathf.Lerp(flatY - line * 0.5f, elevY - plot.height * 0.15f, expand);
+                    float eotBot = Mathf.Lerp(plot.yMax, elevY, expand);
+                    Fill(new Rect(px - 2f, eotTop, 4f, Mathf.Max(2f, eotBot - eotTop)), Steep);
+                }
             }
         }
 
         // Strip mode: only the profile, no window, docked just above the game's engine panel.
+        // Sits collapsed as a thin straight bar until hovered; collapses again 1 s after the mouse leaves.
         private void DrawStrip()
         {
             List<Sample> s = Surveyor.Samples;
@@ -267,14 +287,63 @@ namespace TrackChart
                 return;
             float scale = Screen.height / RefHeight;
             Rect panel = EnginePanel.ScreenRect();
-            float h = Settings.Current.StripHeight * scale;
-            Rect plot = panel.width > 50f
-                ? new Rect(panel.x, panel.y - h - 4f * scale, panel.width, h)
-                : new Rect(20f * scale, Screen.height - (330f + Settings.Current.StripHeight) * scale, 440f * scale, h);
-            Profile(s, plot, Mathf.Clamp01(Settings.Current.StripOpacity), out float dMin, out float span, out float eMin, out float eRange, out _);
+            float x = panel.width > 50f ? panel.x : 20f * scale;
+            float w = panel.width > 50f ? panel.width : 440f * scale;
+            float bottomY = panel.width > 50f ? panel.y - 4f * scale : Screen.height - 330f * scale;
+            float collapsedH = CollapsedHeight * scale;
+            float expandedH = Mathf.Max(collapsedH, Settings.Current.StripHeight * scale);
+            var collapsedRect = new Rect(x, bottomY - collapsedH, w, collapsedH);
+            var expandedRect = new Rect(x, bottomY - expandedH, w, expandedH);
+
+            float now = Time.unscaledTime;
+            Vector2 mouse = Event.current.mousePosition;
+            if (!Settings.Current.StripCollapse)
+            {
+                _stripExpanded = true;
+                _stripCollapseAt = -1f;
+                _stripExpandT = 1f;
+            }
+            else
+            {
+                if (_stripExpanded)
+                {
+                    if (expandedRect.Contains(mouse))
+                        _stripCollapseAt = -1f;
+                    else if (_stripCollapseAt < 0f)
+                        _stripCollapseAt = now + CollapseDelay;
+                    else if (now >= _stripCollapseAt)
+                    {
+                        _stripExpanded = false;
+                        _stripCollapseAt = -1f;
+                    }
+                }
+                else if (collapsedRect.Contains(mouse))
+                {
+                    _stripExpanded = true;
+                    _stripCollapseAt = -1f;
+                }
+
+                float dt = _lastStripTime > 0f ? Mathf.Clamp(now - _lastStripTime, 0f, 0.1f) : 0f;
+                _lastStripTime = now;
+                _stripExpandT = Mathf.MoveTowards(_stripExpandT, _stripExpanded ? 1f : 0f, dt * (_stripExpanded ? 8f : 6f));
+            }
+
+            float eased = 1f - Mathf.Pow(1f - _stripExpandT, 3f);
+            float h = Mathf.Lerp(collapsedH, expandedH, eased);
+            var plot = new Rect(x, bottomY - h, w, h);
+            Profile(s, plot, Mathf.Clamp01(Settings.Current.StripOpacity), out float dMin, out float span, out float eMin, out float eRange, out _, eased, scale);
             float zeroX = plot.x + (0f - dMin) / span * plot.width;
             Fill(new Rect(zeroX, plot.y, 1f, plot.height), new Color(1f, 1f, 1f, 0.3f));
-            HoverGrade(s, plot, dMin, span, eMin, eRange, scale);
+            if (_stripExpandT >= 0.99f)
+                HoverGrade(s, plot, dMin, span, eMin, eRange, scale);
+        }
+
+        private void ResetStripCollapse()
+        {
+            _stripExpanded = false;
+            _stripCollapseAt = -1f;
+            _stripExpandT = 0f;
+            _lastStripTime = 0f;
         }
 
         // Mouse over the grade colour (or its line): a small tip with the grade at that spot.

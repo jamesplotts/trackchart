@@ -11,6 +11,7 @@ namespace TrackChart
         public bool Strip = true;              // just the profile, see-through, above the engine panel
         public float StripHeight = 140f;       // strip height at 1080p
         public float StripOpacity = 0.45f;     // how solid the grade colour under the line is (0-1)
+        public bool StripCollapse = true;      // collapse strip to a thin bar until hovered
         public float AheadMiles = 2f;          // how much track ahead to chart (0.5-6)
         public bool Metric = false;            // km and metres instead of miles and feet
         public float WindowX = -1f, WindowY = -1f;
