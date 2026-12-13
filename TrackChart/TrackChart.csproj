@@ -2,12 +2,14 @@
   <PropertyGroup>
     <AssemblyName>TrackChart</AssemblyName>
     <RootNamespace>TrackChart</RootNamespace>
+    <TargetFramework>net48</TargetFramework>
   </PropertyGroup>
 
   <ItemGroup>
     <GameAssembly Include="Railroader.Modding" />
     <GameAssembly Include="Railroader" />
     <GameAssembly Include="Core" />
+    <GameAssembly Include="0Harmony" />
     <GameAssembly Include="UnityEngine" />
     <GameAssembly Include="UnityEngine.CoreModule" />
     <GameAssembly Include="UnityEngine.IMGUIModule" />

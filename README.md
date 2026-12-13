@@ -41,7 +41,7 @@ With a waypoint set, the chart follows the route the Auto Engineer has planned t
 
 ## Settings
 
-In `TrackChart.json` in the mod folder:
+In-game under **Company > Settings > Mods > Track Chart**, or in `TrackChart.json` in the mod folder:
 
 | Setting | Default | |
 |---|---|---|
@@ -56,6 +56,9 @@ In `TrackChart.json` in the mod folder:
 Copy `Paths.user.example` to `Paths.user`, set `GameDir`, then `dotnet build TrackChart/TrackChart.csproj` (Debug deploys to `Documents/Railroader/ModDev/TrackChart`; `-c Release` makes `bin/TrackChart_<version>.zip`).
 
 ## Changelog
+
+### 0.2.5 (2026-12-12)
+- Added a Track Chart settings page under Company > Settings > Mods.
 
 ### 0.2.4 (2026-12-12)
 - Strip: sits collapsed as a thin grade bar (with the straight line and train bar) until hovered, pops up on hover, and collapses again a second after the mouse leaves.
