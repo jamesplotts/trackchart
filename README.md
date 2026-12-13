@@ -33,6 +33,8 @@ It follows the switches as they're set now, so lining a switch the other way cha
 
 The chart starts as a **strip**: just the track's profile with the grade colour under it, see-through, sitting right above the game's engine panel and the same width. Press **Ctrl+Shift+T** to step through the views: strip, **full window** (with the figures, curves and speed limits), and **hidden**. It also brings the chart back after you close it with the **x**. Drag the full window by its title; it remembers where you put it.
 
+Hover the mouse over the strip's grade colour for a small tip with the grade at that spot.
+
 ## Route
 
 With a waypoint set, the chart follows the route the Auto Engineer has planned to it (it resets switches on the way), up to the waypoint or where the route reverses. Otherwise it follows the switches as they're set.
@@ -51,6 +53,14 @@ In `TrackChart.json` in the mod folder:
 ## Building
 
 Copy `Paths.user.example` to `Paths.user`, set `GameDir`, then `dotnet build TrackChart/TrackChart.csproj` (Debug deploys to `Documents/Railroader/ModDev/TrackChart`; `-c Release` makes `bin/TrackChart_<version>.zip`).
+
+## Changelog
+
+### 0.2.3 (2026-12-12)
+- Strip: hover over the grade colour for the grade at that spot.
+
+### 0.2.2 (2026-12-12)
+- The chart draws under the game's tooltips, so PipTip popups show over it.
 
 ## License
 

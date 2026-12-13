@@ -16,7 +16,7 @@ namespace TrackChart
         private Rect _win = new Rect(-1f, -1f, W, H);
         private readonly List<Texture2D> _textures = new List<Texture2D>();
         private Texture2D _white, _bg, _plot;
-        private GUIStyle _window, _label, _value, _small, _tiny, _sign, _button;
+        private GUIStyle _window, _label, _value, _small, _tiny, _sign, _button, _tip;
 
         private static readonly Color Flat = new Color(0.46f, 0.50f, 0.46f);
         private static readonly Color Easy = new Color(0.52f, 0.68f, 0.32f);
@@ -271,9 +271,40 @@ namespace TrackChart
             Rect plot = panel.width > 50f
                 ? new Rect(panel.x, panel.y - h - 4f * scale, panel.width, h)
                 : new Rect(20f * scale, Screen.height - (330f + Settings.Current.StripHeight) * scale, 440f * scale, h);
-            Profile(s, plot, Mathf.Clamp01(Settings.Current.StripOpacity), out float dMin, out float span, out _, out _, out _);
+            Profile(s, plot, Mathf.Clamp01(Settings.Current.StripOpacity), out float dMin, out float span, out float eMin, out float eRange, out _);
             float zeroX = plot.x + (0f - dMin) / span * plot.width;
             Fill(new Rect(zeroX, plot.y, 1f, plot.height), new Color(1f, 1f, 1f, 0.3f));
+            HoverGrade(s, plot, dMin, span, eMin, eRange, scale);
+        }
+
+        // Mouse over the grade colour (or its line): a small tip with the grade at that spot.
+        private void HoverGrade(List<Sample> s, Rect plot, float dMin, float span, float eMin, float eRange, float scale)
+        {
+            Vector2 m = Event.current.mousePosition;
+            if (!plot.Contains(m))
+                return;
+            float d = dMin + (m.x - plot.x) / plot.width * span;
+            Sample x = s[0];
+            foreach (Sample t in s)
+                if (Mathf.Abs(t.D - d) < Mathf.Abs(x.D - d))
+                    x = t;
+            float py = Mathf.Clamp(plot.yMax - (x.Elev - eMin) / eRange * plot.height, plot.y + 2f, plot.yMax - 2f);
+            float line = Mathf.Max(2f, plot.height / 50f);
+            if (m.y < py - line * 1.5f)
+                return; // above the line: clear sky, no tip
+
+            _tip.fontSize = Mathf.Max(10, Mathf.RoundToInt(12f * scale));
+            var text = new GUIContent(Pct(x.Grade));
+            Vector2 size = _tip.CalcSize(text);
+            var r = new Rect(m.x + 12f * scale, m.y - size.y - 4f * scale, size.x, size.y);
+            if (r.xMax > Screen.width)
+                r.x = m.x - size.x - 8f * scale;
+            if (r.y < 0f)
+                r.y = m.y + 16f * scale;
+            Color old = _tip.normal.textColor;
+            _tip.normal.textColor = GradeColor(x.Grade) == Flat ? new Color(0.85f, 0.85f, 0.85f) : GradeColor(x.Grade);
+            GUI.Label(r, text, _tip);
+            _tip.normal.textColor = old;
         }
 
         // Where the grade we're on now turns over: "Crest in 0.6 mi" / "Bottom of the grade in 1.2 mi".
@@ -387,6 +418,9 @@ namespace TrackChart
             _sign = new GUIStyle(GUI.skin.box) { fontSize = 13, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter, padding = new RectOffset(0, 0, 0, 0) };
             _sign.normal.background = Solid(new Color(0.95f, 0.95f, 0.92f, 1f));
             _sign.normal.textColor = Color.black;
+
+            _tip = new GUIStyle(GUI.skin.label) { fontSize = 12, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter, padding = new RectOffset(4, 4, 1, 1), wordWrap = false };
+            _tip.normal.background = Solid(new Color(0.06f, 0.07f, 0.08f, 0.85f));
         }
 
         private Texture2D Solid(Color c)
