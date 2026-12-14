@@ -180,7 +180,7 @@ namespace TrackChart
             Profile(s, plot, 1f, out float dMin, out float span, out float eMin, out float eRange, out float colW);
             float dMax = s[s.Count - 1].D;
             // Head end marker and mile ticks.
-            float zeroX = plot.x + (0f - dMin) / span * plot.width;
+            float zeroX = Mathf.Clamp(plot.x + (0f - dMin) / span * plot.width, plot.x, plot.xMax - 1f);
             Fill(new Rect(zeroX, plot.y, 1f, plot.height), new Color(1f, 1f, 1f, 0.35f));
             float tick = Settings.Current.Metric ? 1000f : 1609.34f * (span > 6000f ? 1f : 0.5f);
             for (float d = tick; d < dMax; d += tick)
@@ -205,7 +205,10 @@ namespace TrackChart
                 float px = plot.x + (s[i].D - dMin) / span * plot.width;
                 Color c = cv >= 12f ? Steep : cv >= 7f ? Stiff : Moderate;
                 c.a = Mathf.Clamp01(0.45f + cv / 20f);
-                Fill(new Rect(px - colW * 0.5f, curves.y, colW + 0.6f, curves.height), c);
+                float cx0 = Mathf.Max(curves.x, px - colW * 0.5f);
+                float cx1 = Mathf.Min(curves.xMax, px + colW * 0.5f + 0.6f);
+                if (cx1 > cx0)
+                    Fill(new Rect(cx0, curves.y, cx1 - cx0, curves.height), c);
             }
             GUI.Label(new Rect(plot.x - 2f, curves.yMax, 300f, 16f), sharpest >= 2f ? $"curves   sharpest {sharpest:0}° {Dist(sharpestAt)}" : "curves", _tiny);
 
@@ -253,27 +256,49 @@ namespace TrackChart
             float line = Mathf.Lerp(Mathf.Max(2f, 2f * scale), Mathf.Max(2f, plot.height / 50f), expand);
             float collapsedTrainH = Mathf.Max(2f, 3f * scale);
             float flatY = plot.y + collapsedTrainH + Mathf.Max(1f, scale) + line * 0.5f;
+            float zeroX = Mathf.Clamp(plot.x + (0f - dMin) / span * plot.width, plot.x, plot.xMax);
+            float rearX = Mathf.Clamp(Mathf.Min(plot.x + (-Surveyor.TrainLength - dMin) / span * plot.width, zeroX - 2f), plot.x, zeroX);
             for (int i = 0; i < s.Count; i++)
             {
                 Sample x = s[i];
                 float px = plot.x + (x.D - dMin) / span * plot.width;
+                float left = i == 0 ? plot.x : (plot.x + (s[i - 1].D - dMin) / span * plot.width + px) * 0.5f;
+                float right = i == s.Count - 1 ? plot.xMax : (px + plot.x + (s[i + 1].D - dMin) / span * plot.width) * 0.5f;
+                if (fillAlpha < 1f)
+                {
+                    if (i > 0)
+                        left = Mathf.Round(left);
+                    if (i < s.Count - 1)
+                        right = Mathf.Round(right);
+                }
+                else if (i < s.Count - 1)
+                    right += 0.5f;
+                float x0 = Mathf.Clamp(left, plot.x, plot.xMax);
+                float x1 = Mathf.Clamp(right, x0, plot.xMax);
+                float cw = x1 - x0;
                 float elevY = Mathf.Clamp(plot.yMax - (x.Elev - eMin) / eRange * plot.height, plot.y + 2f, plot.yMax - 2f);
                 float py = Mathf.Lerp(flatY, elevY, expand);
                 Color c = GradeColor(x.Grade);
                 Color under = fillAlpha >= 1f ? new Color(c.r * 0.38f, c.g * 0.38f, c.b * 0.38f, 1f) : new Color(c.r, c.g, c.b, fillAlpha);
-                Fill(new Rect(px - colW * 0.5f, py, colW + 0.6f, plot.yMax - py), under);
-                Fill(new Rect(px - colW * 0.5f, py - line * 0.5f, colW + 0.6f, line), c);
-                if (x.D >= -Surveyor.TrainLength && x.D <= 0f)
+                if (cw > 0f)
                 {
-                    float trainH = Mathf.Lerp(collapsedTrainH, line * 1.6f, expand);
-                    float trainY = Mathf.Lerp(plot.y, elevY - line * 2.5f, expand);
-                    Fill(new Rect(px - colW * 0.5f, trainY, colW + 0.6f, trainH), TrainColor);
+                    Fill(new Rect(x0, py, cw, plot.yMax - py), under);
+                    Fill(new Rect(x0, py - line * 0.5f, cw, line), c);
+                    float tx0 = Mathf.Max(x0, rearX);
+                    float tx1 = Mathf.Min(x1, zeroX);
+                    if (tx1 > tx0)
+                    {
+                        float trainH = Mathf.Lerp(collapsedTrainH, line * 1.6f, expand);
+                        float trainY = Mathf.Lerp(plot.y, elevY - line * 2.5f, expand);
+                        Fill(new Rect(tx0, trainY, tx1 - tx0, trainH), TrainColor);
+                    }
                 }
                 if (x.EndOfTrack)
                 {
                     float eotTop = Mathf.Lerp(flatY - line * 0.5f, elevY - plot.height * 0.15f, expand);
                     float eotBot = Mathf.Lerp(plot.yMax, elevY, expand);
-                    Fill(new Rect(px - 2f, eotTop, 4f, Mathf.Max(2f, eotBot - eotTop)), Steep);
+                    float eotX = Mathf.Clamp(px - 2f, plot.x, plot.xMax - 4f);
+                    Fill(new Rect(eotX, eotTop, 4f, Mathf.Max(2f, eotBot - eotTop)), Steep);
                 }
             }
         }
@@ -332,7 +357,7 @@ namespace TrackChart
             float h = Mathf.Lerp(collapsedH, expandedH, eased);
             var plot = new Rect(x, bottomY - h, w, h);
             Profile(s, plot, Mathf.Clamp01(Settings.Current.StripOpacity), out float dMin, out float span, out float eMin, out float eRange, out _, eased, scale);
-            float zeroX = plot.x + (0f - dMin) / span * plot.width;
+            float zeroX = Mathf.Clamp(plot.x + (0f - dMin) / span * plot.width, plot.x, plot.xMax - 1f);
             Fill(new Rect(zeroX, plot.y, 1f, plot.height), new Color(1f, 1f, 1f, 0.3f));
             if (_stripExpandT >= 0.99f)
                 HoverGrade(s, plot, dMin, span, eMin, eRange, scale);

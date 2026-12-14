@@ -57,6 +57,9 @@ Copy `Paths.user.example` to `Paths.user`, set `GameDir`, then `dotnet build Tra
 
 ## Changelog
 
+### 0.2.6 (2026-12-14)
+- Fix the track chart sticking out past the engine panel edges (and past the end-of-track marker) when close to an end of track.
+
 ### 0.2.5 (2026-12-12)
 - Added a Track Chart settings page under Company > Settings > Mods.
 
