@@ -57,6 +57,9 @@ Copy `Paths.user.example` to `Paths.user`, set `GameDir`, then `dotnet build Tra
 
 ## Changelog
 
+### 0.2.7 (2026-12-20)
+- Fix waypoint route following never activating (`Orders.Waypoint` is a field, not a property), so the chart now follows the Auto Engineer's planned route to the waypoint instead of switches as currently thrown. Also fixes route matching near track nodes, on the final segment approaching a waypoint, and while stopped with a waypoint set.
+
 ### 0.2.6 (2026-12-14)
 - Fix the track chart sticking out past the engine panel edges (and past the end-of-track marker) when close to an end of track.
 
