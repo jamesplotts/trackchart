@@ -1,5 +1,7 @@
 # Track Chart
 
+[![License: MITNC-1.0](https://img.shields.io/badge/License-MITNC--1.0-red.svg)](https://github.com/the-shop/mitnc/blob/main/LICENSE)
+
 A Railroader 0.6 mod: an engineer's track profile for the engine you're running.
 
 Select an engine and a small chart shows the line ahead **side-on**: the next two miles of track, with your **train drawn on the hill** where it sits now, and the track behind it. The track is coloured by grade:
@@ -77,4 +79,4 @@ Copy `Paths.user.example` to `Paths.user`, set `GameDir`, then `dotnet build Tra
 
 ## License
 
-MIT
+[MIT + NO CLAUDE (MITNC-1.0)](LICENSE)
